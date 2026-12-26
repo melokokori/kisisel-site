@@ -66,6 +66,10 @@ Toplanacaklar:
 - [x] Ana sayfa parallax'ı: ışık katmanlarından arka plan (kaydırma + fare) ve hero derinliği
 - [x] Kalp atışı (EKG) çizgisi tüm sitede kaldırıldı; ilgi alanları sade liste
 - [x] three.js giriş animasyonu: nokta bulutu doğru açıdan portreye dönüşür
+- [x] İlgi alanları: noktaların küme / web sayfası / ağ biçimi aldığı three.js sahnesi
+- [x] Araştırma: tarayıcıda canlı öğrenen sinir ağı deneyi
+- [x] Hakkımda: zaman çizelgesiyle birlikte biçim değiştiren sahne
+- [x] 404: dağılıp toplanan noktalar
 - [ ] 2.5B portre (katmanlara ayrılmış portre) — isteğe bağlı deneme
 - [ ] D: başlıklarda ikinci (editoryal serif) yazı tipi — ayrı branch'te denenecek
 

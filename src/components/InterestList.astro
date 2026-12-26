@@ -1,6 +1,7 @@
 ---
-// Ana sayfadaki ilgi alanları: ince üst çizgili, yan yana sade bağlantılar.
-// Her biri araştırma sayfasındaki ilgili karta gider (orada :target ile vurgulanır).
+// Ana sayfadaki ilgi alanları: solda bağlantılar, sağda aynı noktaların her alan için
+// başka bir biçim aldığı three.js sahnesi (src/scripts/three/interests.ts).
+// Bağlantılar araştırma sayfasındaki ilgili karta gider (orada :target ile vurgulanır).
 import { localePath, t, type Lang } from '../i18n';
 import { research } from '../data/research';
 
@@ -11,48 +12,163 @@ interface Props {
 const { lang } = Astro.props;
 const ui = t(lang);
 const items = research.interests
-  .map((i, idx) => ({ title: i.title[lang], href: localePath(lang, `/research#interest-${idx + 1}`) }))
+  .map((i, idx) => ({
+    title: i.title[lang],
+    description: i.description[lang],
+    href: localePath(lang, `/research#interest-${idx + 1}`),
+  }))
   .filter((i) => i.title);
 ---
 
 {
   items.length > 0 && (
-    <ul class="interests" aria-label={ui.interests}>
-      {items.map((i) => (
-        <li>
-          <a href={i.href}>
-            {i.title} <span class="arrow" aria-hidden="true">→</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="interests">
+      <ul aria-label={ui.interests}>
+        {items.map((i, idx) => (
+          <li data-on={idx === 0 ? '' : undefined}>
+            <a href={i.href}>
+              <span class="title">
+                {i.title} <span class="arrow" aria-hidden="true">→</span>
+              </span>
+              {i.description && <span class="desc">{i.description}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="stage" aria-hidden="true">
+        <canvas />
+      </div>
+    </div>
   )
 }
 
+<script>
+  import { mountScene, still } from '../scripts/mountScene';
+
+  const root = document.querySelector<HTMLElement>('.interests');
+  const canvas = root?.querySelector('canvas');
+  if (root && canvas) {
+    const items = [...root.querySelectorAll('li')];
+    const hover = matchMedia('(hover: hover) and (min-width: 861px)');
+    let scene: { show(i: number): void; look(x: number, y: number): void } | undefined;
+    let current = 0;
+    let touched = false; // ziyaretçi bir alan seçti: tanıtım turu biter
+
+    const show = (i: number) => {
+      current = i;
+      items.forEach((el, k) => el.toggleAttribute('data-on', k === i));
+      scene?.show(i);
+    };
+
+    mountScene(
+      root,
+      canvas,
+      async () => (await import('../scripts/three/interests')).createInterests(canvas, still()),
+      (s) => {
+        scene = s;
+        show(current);
+        // İlk görünüşte üç biçimi bir kez gösterip ilkine dön (yalnız fareli geniş ekran)
+        if (still() || !hover.matches) return;
+        [1, 2, 0].forEach((i, k) => setTimeout(() => !touched && show(i), 3400 * (k + 1)));
+      },
+    );
+
+    items.forEach((el, i) => {
+      const pick = () => {
+        touched = true;
+        if (i !== current) show(i);
+      };
+      el.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && pick());
+      el.addEventListener('focusin', pick);
+    });
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'mouse') scene?.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+      },
+      { passive: true },
+    );
+    // Dokunmatik ve dar ekran: bölüm ekranda yükseldikçe sıradaki alana geçer
+    addEventListener(
+      'scroll',
+      () => {
+        if (hover.matches) return;
+        const r = root.getBoundingClientRect();
+        const c = (r.top + r.height / 2) / innerHeight;
+        const i = c > 0.66 ? 0 : c > 0.5 ? 1 : 2;
+        if (i !== current) show(i);
+      },
+      { passive: true },
+    );
+  }
+</script>
+
 <style>
   .interests {
-    list-style: none;
-    margin: 40px 0 56px;
-    padding: 0;
+    margin: 56px 0 72px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-    gap: 0 24px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: 24px 48px;
+  }
+  .interests[data-plain] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .interests[data-plain] .stage {
+    display: none;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .stage {
+    height: clamp(360px, 38vw, 500px);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+  @media (max-width: 860px) {
+    .interests {
+      grid-template-columns: minmax(0, 1fr);
+      margin: 40px 0 56px;
+    }
+    .stage {
+      order: -1;
+      height: min(300px, 76vw);
+    }
   }
   a {
     position: relative;
+    display: block;
+    padding: 22px 0 24px;
+    border-top: 1px solid var(--ln2);
+    color: var(--tx);
+    text-decoration: none;
+  }
+  .title {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    padding: 18px 0 20px;
-    border-top: 1px solid var(--ln2);
-    color: var(--tx);
-    font-size: 17px;
+    font-size: clamp(20px, 2vw, 24px);
     font-weight: 500;
-    text-decoration: none;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
     transition: color 0.2s;
   }
-  /* Üzerine gelince üst çizgi soldan sağa vurgu rengiyle dolar */
+  .desc {
+    display: block;
+    max-width: 46ch;
+    margin-top: 8px;
+    font-size: 15px;
+    color: var(--mu);
+  }
+  /* Seçili alanda üst çizgi soldan sağa vurgu rengiyle dolar */
   a::before {
     content: '';
     position: absolute;
@@ -65,12 +181,10 @@ const items = research.interests
     transform-origin: left;
     transition: transform 0.35s var(--ease);
   }
-  a:hover,
-  a:focus-visible {
+  [data-on] .title {
     color: var(--ac);
   }
-  a:hover::before,
-  a:focus-visible::before {
+  [data-on] a::before {
     transform: scaleX(1);
   }
   .arrow {
@@ -79,8 +193,10 @@ const items = research.interests
       transform 0.25s var(--ease),
       color 0.2s;
   }
-  a:hover .arrow {
+  [data-on] .arrow {
     color: var(--ac);
+  }
+  a:hover .arrow {
     transform: translateX(4px);
   }
 </style>
