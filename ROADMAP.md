@@ -65,6 +65,7 @@ Toplanacaklar:
 - [x] Logo: referanstan geometrik "M" monogramı (başlık, favicon, iOS ikonu, paylaşım kartı)
 - [x] Ana sayfa parallax'ı: ışık katmanlarından arka plan (kaydırma + fare) ve hero derinliği
 - [x] Kalp atışı (EKG) çizgisi tüm sitede kaldırıldı; ilgi alanları sade liste
+- [x] three.js giriş animasyonu: nokta bulutu doğru açıdan portreye dönüşür
 - [ ] 2.5B portre (katmanlara ayrılmış portre) — isteğe bağlı deneme
 - [ ] D: başlıklarda ikinci (editoryal serif) yazı tipi — ayrı branch'te denenecek
 

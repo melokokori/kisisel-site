@@ -1,0 +1,115 @@
+---
+// Ana sayfa girişi (three.js, src/scripts/intro.ts). Oturumda bir kez oynar; `?intro`
+// ile her zaman. Hareket azaltma, veri tasarrufu, WebGL yokluğu ya da yavaş yüklemede
+// hiç gösterilmez. İçerik hep HTML'dedir; bu yalnızca üstüne gelen bir perdedir.
+interface Props {
+  skipLabel: string;
+}
+const { skipLabel } = Astro.props;
+---
+
+<script is:inline>
+  // Boyamadan önce karar ver (sayfa bir an görünüp kapanmasın)
+  (function () {
+    var force = /[?&]intro\b/.test(location.search);
+    var seen = false;
+    try { seen = !!sessionStorage.getItem('intro'); } catch (e) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!force && (seen || location.hash || (navigator.connection && navigator.connection.saveData))) return;
+    if (!window.WebGL2RenderingContext) return;
+    var d = document.documentElement;
+    d.dataset.intro = 'wait';
+    // Emniyet: betik ya da görsel zamanında gelmezse perdeyi kaldır
+    setTimeout(function () { if (d.dataset.intro === 'wait') delete d.dataset.intro; }, 4000);
+  })();
+</script>
+
+<div class="intro">
+  <div class="intro-bg"></div>
+  <canvas aria-hidden="true"></canvas>
+  <button type="button" class="intro-skip">{skipLabel}</button>
+</div>
+
+<script>
+  const html = document.documentElement;
+  const overlay = document.querySelector<HTMLElement>('.intro');
+  const target = document.querySelector<HTMLImageElement>('.hero-avatar img');
+
+  if (overlay && target && html.dataset.intro) {
+    const events = ['wheel', 'touchmove', 'keydown'] as const;
+    let ended = false;
+    let stop: (() => void) | undefined;
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      events.forEach((e) => removeEventListener(e, skip));
+      try {
+        sessionStorage.setItem('intro', '1');
+      } catch {}
+      delete html.dataset.intro;
+    };
+    // Geç: perde kısa bir sönmeyle kalkar
+    const skip = () => {
+      const fade = overlay.animate({ opacity: [1, 0] }, { duration: 250, fill: 'forwards' });
+      fade.onfinish = () => {
+        end();
+        stop?.();
+      };
+    };
+    events.forEach((e) => addEventListener(e, skip, { passive: true, once: true }));
+    overlay.querySelector('.intro-skip')?.addEventListener('click', skip);
+
+    if (scrollY > 10) end();
+    else
+      import('../scripts/intro')
+        .then(async ({ playIntro }) => {
+          if (ended || !html.dataset.intro) return end();
+          stop = await playIntro(overlay, target, end);
+          if (ended || !html.dataset.intro) stop();
+          else html.dataset.intro = 'play';
+        })
+        .catch(end);
+  }
+</script>
+
+<style>
+  .intro {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+  }
+  :global(html[data-intro]) .intro {
+    display: block;
+  }
+  /* Her iki temada da koyu: portrenin kendi zemini */
+  .intro-bg {
+    position: absolute;
+    inset: 0;
+    background: #0b0e17;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .intro-skip {
+    position: absolute;
+    right: var(--gutter);
+    bottom: max(24px, env(safe-area-inset-bottom));
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid #2e3752;
+    border-radius: 999px;
+    background: #0b0e17;
+    color: #c2c8da;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .intro-skip:hover {
+    border-color: #7aa7ff;
+    color: #e7eaf3;
+  }
+</style>
