@@ -4,6 +4,7 @@ import Section from '../../components/Section.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import InterestList from '../../components/InterestList.astro';
 import ParallaxBackground from '../../components/ParallaxBackground.astro';
+import Intro from '../../components/Intro.astro';
 import Avatar from '../../components/Avatar.astro';
 import EmailActions from '../../components/EmailActions.astro';
 import { localeParams, localePath, t, type Lang } from '../../i18n';
@@ -40,6 +41,7 @@ const num = {
 ---
 
 <Base lang={lang}>
+  <Intro slot="background" skipLabel={lang === 'tr' ? 'Girişi geç' : 'Skip intro'} />
   <ParallaxBackground slot="background" />
   <section class="hero">
     <div class="hero-text">
