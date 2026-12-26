@@ -1,11 +1,15 @@
 import type { L } from '../i18n';
 
+/** Hakkımda zaman çizelgesindeki 3B biçim (src/scripts/three/journey.ts). */
+export type JourneyShape = 'neural' | 'surface' | 'lock' | 'cap';
+
 export type Education = {
   degree: L; // ör. "Bilgisayar Mühendisliği Yüksek Lisans"
   institution: L;
   location: string;
   start: string; // 'YYYY' veya 'YYYY-MM'
   end?: string; // boşsa "devam ediyor"
+  shape?: JourneyShape;
   details?: L; // not ortalaması, tez, öne çıkan dersler
 };
 
@@ -16,6 +20,7 @@ export type Experience = {
   location: string;
   start: string;
   end?: string;
+  shape?: JourneyShape;
   highlights: L[]; // somut çıktılar, madde madde
 };
 
@@ -29,6 +34,7 @@ export const education: Education[] = [
     institution: { tr: 'Üsküdar Üniversitesi', en: 'Üsküdar University' },
     location: 'İstanbul',
     start: '2025',
+    shape: 'neural',
   },
   {
     degree: { tr: 'Adli Bilimler, Lisans', en: 'B.Sc. in Forensic Science' },
@@ -36,6 +42,7 @@ export const education: Education[] = [
     location: 'İstanbul',
     start: '2019',
     end: '2023',
+    shape: 'cap',
     details: { tr: 'Genel not ortalaması: 3,17 / 4,00', en: 'GPA: 3.17 / 4.00' },
   },
 ];
@@ -47,6 +54,7 @@ export const experience: Experience[] = [
     location: 'İstanbul',
     start: '2023',
     end: '2024',
+    shape: 'surface',
     highlights: [
       {
         tr: 'Veri bilimi alanında literatür taraması yaptım; ilgili makaleleri inceleyip özetledim ve karşılaştırdım.',
@@ -69,6 +77,7 @@ export const experience: Experience[] = [
     location: 'İstanbul',
     start: '2022',
     end: '2022',
+    shape: 'lock',
     highlights: [
       {
         tr: 'Ağ ve zafiyet taramaları yaparak sistemlerdeki güvenlik açıklarını tespit ettim.',

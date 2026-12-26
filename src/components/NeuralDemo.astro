@@ -1,0 +1,233 @@
+---
+// Araştırma sayfasındaki canlı deney: tarayıcıda eğitilen küçük bir yapay sinir ağı
+// (src/scripts/three/learner.ts, ağın kendisi network.ts).
+import Section from './Section.astro';
+import { t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  num?: string;
+}
+const { lang, num } = Astro.props;
+const d = t(lang).demo;
+const sets = Object.entries(d.sets);
+---
+
+<Section id="demo" title={d.title} filled num={num}>
+  <div class="demo" data-lang={lang}>
+    <div class="panel">
+      <p class="text">{d.text}</p>
+      <p class="fallback">{d.unavailable}</p>
+      <div class="controls">
+        <fieldset>
+          <legend>{d.data}</legend>
+          {
+            sets.map(([key, label], i) => (
+              <label>
+                <input type="radio" name="demo-set" value={key} checked={i === 0} />
+                <span>{label}</span>
+              </label>
+            ))
+          }
+        </fieldset>
+        <fieldset>
+          <legend>{d.add}</legend>
+          <label class="blue">
+            <input type="radio" name="demo-label" value="1" checked />
+            <span>{d.blue}</span>
+          </label>
+          <label class="orange">
+            <input type="radio" name="demo-label" value="0" />
+            <span>{d.orange}</span>
+          </label>
+        </fieldset>
+        <dl>
+          <div><dt>{d.steps}</dt><dd data-stat="steps">–</dd></div>
+          <div><dt>{d.accuracy}</dt><dd data-stat="accuracy">–</dd></div>
+          <div><dt>{d.loss}</dt><dd data-stat="loss">–</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="view">
+      <canvas role="img" aria-label={d.alt}></canvas>
+      <p class="hint">{d.hint}</p>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { mountScene, still } from '../scripts/mountScene';
+
+  const root = document.querySelector<HTMLElement>('.demo');
+  const canvas = root?.querySelector('canvas');
+  if (root && canvas) {
+    const lang = root.dataset.lang;
+    const nf = (o: Intl.NumberFormatOptions) => new Intl.NumberFormat(lang, o);
+    const [int, pct, dec] = [
+      nf({}),
+      nf({ style: 'percent', maximumFractionDigits: 0 }),
+      nf({ minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+    ];
+    const out = (k: string) => root.querySelector<HTMLElement>(`[data-stat="${k}"]`)!;
+    const [steps, accuracy, loss] = [out('steps'), out('accuracy'), out('loss')];
+    const value = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value;
+
+    mountScene(
+      root,
+      canvas,
+      async () =>
+        (await import('../scripts/three/learner')).createLearner(canvas, still(), (s) => {
+          const has = s.count > 0 && s.steps > 0;
+          steps.textContent = has ? int.format(s.steps) : '–';
+          accuracy.textContent = has ? pct.format(s.accuracy) : '–';
+          loss.textContent = has ? dec.format(s.loss) : '–';
+        }),
+      (scene) => {
+        const pick = () => scene.pick(value('demo-label') === '1' ? 1 : 0);
+        const load = () => scene.load(value('demo-set'));
+        root.addEventListener('change', (e) => ((e.target as HTMLInputElement).name === 'demo-set' ? load() : pick()));
+        pick();
+        load();
+      },
+    );
+  }
+</script>
+
+<style>
+  .demo {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 24px 48px;
+    --orange: #ffac66;
+  }
+  :global([data-theme='light']) .demo {
+    --orange: #c2540a;
+  }
+  .text {
+    color: var(--tx2);
+  }
+  .fallback {
+    display: none;
+    margin-top: 16px;
+    color: var(--mu);
+  }
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 28px;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 14px;
+    color: var(--mu);
+  }
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  label span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--ln2);
+    border-radius: 999px;
+    font-size: 15px;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  label:hover span,
+  input:checked + span {
+    border-color: var(--ac);
+  }
+  input:checked + span {
+    background: color-mix(in oklab, var(--ac) 16%, transparent);
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--ac);
+    outline-offset: 3px;
+  }
+  .blue span::before,
+  .orange span::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ac);
+  }
+  .orange span::before {
+    background: var(--orange);
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 4px 0 0;
+  }
+  dl div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  dt {
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--mu);
+  }
+  dd {
+    margin: 0;
+    min-width: 5ch;
+    font-size: 24px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: clamp(300px, 40vw, 500px);
+    opacity: 0;
+    transition: opacity 0.6s;
+    cursor: crosshair;
+    /* Dikey kaydırma sayfada kalsın; yatay sürükleme sahneyi döndürür */
+    touch-action: pan-y;
+  }
+  .hint {
+    margin-top: 4px;
+    font-size: 14px;
+    text-align: center;
+    color: var(--mu);
+  }
+  .demo[data-plain] .fallback {
+    display: block;
+  }
+  .demo[data-plain] .controls,
+  .demo[data-plain] .view {
+    display: none;
+  }
+  @media (max-width: 860px) {
+    .demo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

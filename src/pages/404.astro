@@ -9,7 +9,10 @@ const en = t('en');
 
 <Base lang="tr" title={tr.notFoundTitle} noindex>
   <section class="nf">
-    <span class="code mono accent">404</span>
+    <div class="scatter" aria-hidden="true">
+      <span class="code mono accent">404</span>
+      <canvas></canvas>
+    </div>
     <h1 class="display">{tr.notFoundTitle}</h1>
     <p class="lead">{tr.notFoundText}</p>
     <p class="en muted" lang="en">{en.notFoundTitle} — {en.notFoundText}</p>
@@ -20,15 +23,48 @@ const en = t('en');
   </section>
 </Base>
 
+<script>
+  import { mountScene, still } from '../scripts/mountScene';
+
+  const root = document.querySelector<HTMLElement>('.scatter');
+  const canvas = root?.querySelector('canvas');
+  if (root && canvas)
+    mountScene(root, canvas, async () => (await import('../scripts/three/scatter')).createScatter(canvas, '404', still()));
+</script>
+
 <style>
   .nf {
-    padding: clamp(48px, 10vw, 112px) 0 96px;
+    padding: clamp(16px, 3vw, 32px) 0 96px;
     display: flex;
     flex-direction: column;
     gap: 22px;
   }
+  /* Noktalardan 404: fareyle dağılır, tıklayınca patlar, sonra toplanır */
+  .scatter {
+    height: clamp(180px, 40vw, 440px);
+  }
+  .scatter canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.4s;
+    /* Savrulan noktalar kenarda düz kesilmesin */
+    mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  }
   .code {
+    display: none;
     font-size: 14px;
+  }
+  .scatter[data-plain] {
+    height: auto;
+    padding-top: 48px;
+  }
+  .scatter[data-plain] .code {
+    display: block;
+  }
+  .scatter[data-plain] canvas {
+    display: none;
   }
   .en {
     font-size: 15px;

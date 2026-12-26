@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Section from '../../components/Section.astro';
+import NeuralDemo from '../../components/NeuralDemo.astro';
 import PublicationItem from '../../components/PublicationItem.astro';
 import { localeParams, t, type Lang } from '../../i18n';
 import { research, publications } from '../../data/research';
@@ -22,6 +23,7 @@ let n = 0;
 const next = () => String(++n).padStart(2, '0');
 const num = {
   interests: research.interests.length > 0 ? next() : undefined,
+  demo: next(),
   thesis: thesis.title[lang] ? next() : undefined,
   publications: sortedPubs.length > 0 ? next() : undefined,
 };
@@ -56,6 +58,8 @@ const scholarLinks = [
       }
     </div>
   </Section>
+
+  <NeuralDemo lang={lang} num={num.demo} />
 
   {thesis.title[lang] && (<Section id="thesis" title={ui.thesis} filled num={num.thesis}>
     <div class="card thesis">
